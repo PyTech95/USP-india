@@ -210,3 +210,16 @@
   html body #public-site #site-footer .usp-footer-email::after,
   html body #public-site main .hfn-feature-title a::after { content: ""; position: absolute; inset: -9px -4px; }
 }
+
+/* Comfortable tap areas (Google's 24 px guideline) without moving anything: the extra padding around the footer's
+   Facebook / Instagram icons and "Privacy Policy" is taken back by an equal negative margin. (Phones, up to 760px,
+   already give the icons 44 px squares.) */
+@media (min-width: 761px) {
+  html body #public-site#public-site .usp-footer-social a { padding: 4px 7px; margin: -4px -7px; }
+  html body #public-site#public-site .usp-footer .footer-privacy summary { padding-block: 3px; margin-block: -3px; }
+}
+/* Desktop: "Our Work" itself opens its submenu (click, tap or Enter). The extra chevron button beside it is hidden
+   there anyway (a sliver 6 px wide) and only counted as a target too small to tap. */
+@media (min-width: 961px) {
+  html body #public-site.site #site-header .nav-list > li > span > button[data-testid$="-toggle"] { visibility: hidden !important; }
+}
