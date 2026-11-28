@@ -324,7 +324,10 @@ async def ard_manifest():
     name = s.get("site_name") or "USP India"
     queries = [f"What does {name} ({s.get('full_name') or 'Urban Suburban Perspectives'}) do?", f"What is {name}'s work in Rakhigarhi?",
                f"How can I contact {name}?"]
-    updated = (s.get("updated_at") or "")[:10] or None
+    try:  # the ARD schema asks for a full date and time (RFC 3339), e.g. 2026-11-28T09:59:51Z
+        updated = datetime.fromisoformat(str(s.get("updated_at"))).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        updated = None
     entries = [
         {"identifier": f"urn:air:{host}:site:llms-txt", "displayName": f"{name} — guide for AI assistants (llms.txt)", "type": "text/markdown",
          "url": f"{SITE_URL}/llms.txt", "description": "A short plain-language summary of the organisation with links to every public page and Field Note.",
