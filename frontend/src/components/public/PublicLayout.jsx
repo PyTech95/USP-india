@@ -66,6 +66,20 @@ function Header({ site: savedSite }) {
   const toggleRef = useRef(null);
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname, location.hash]);
+  // The open phone menu is limited to the room left under the header (it scrolls inside), measured,
+  // so its last link is always on screen however tall the header (logo size) is.
+  const [menuTop, setMenuTop] = useState(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const measure = () => {
+      const r = menuRef.current?.querySelector("#main-menu")?.getBoundingClientRect();
+      if (r) setMenuTop(Math.max(0, Math.round(r.top)));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, { passive: true });
+    return () => { window.removeEventListener("resize", measure); window.removeEventListener("scroll", measure); };
+  }, [open]);
   useEffect(() => {
     if (!open) return undefined;
     const dismiss = (event) => {
@@ -96,7 +110,7 @@ function Header({ site: savedSite }) {
           <button ref={toggleRef} type="button" className="nav-link menu-toggle" aria-expanded={open} aria-controls="main-menu" onClick={() => setOpen(!open)} data-testid="mobile-menu-toggle">
             {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />} <SiteText name="menu" />
           </button>
-          <ul id="main-menu" data-testid="main-menu" className={`nav-list ${open ? "open" : ""}`}>
+          <ul id="main-menu" data-testid="main-menu" className={`nav-list ${open ? "open" : ""}`} style={open && menuTop !== null ? { "--menu-top": `${menuTop}px` } : undefined}>
             {(site?.menus?.main || []).map((i, index) =>
               i.children?.length ? <Dropdown key={i.id} item={{ ...i, editPath: `menus.main.${index}.label` }} onNavigate={close} /> : (
                 <li key={i.id}><NavLink to={i.href} end={i.href === "/"} className="nav-link" onClick={close} data-testid={`nav-${i.id}`}><SiteText path={`menus.main.${index}.label`}>{i.label}</SiteText></NavLink></li>
