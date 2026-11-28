@@ -45,7 +45,7 @@ html body #public-site#public-site#public-site#public-site#public-site#public-si
   /* the short line under the title: length / thickness / space / colour can be changed in the editor (Lines) */
   --accent-line-w: 61px; --accent-line: 2px; --accent-line-gap: 24px;
   color: var(--tc-ink) !important; font-family: var(--site-font, "Helvetica Neue", Helvetica, Arial, sans-serif) !important; font-weight: 400 !important;
-  font-size: clamp(30px, calc(2.4cqw + 20px), 44.5px) !important; line-height: 1.177 !important; letter-spacing: -.02em !important;
+  font-size: clamp(30px, calc(2.4 * var(--cq, 1cqw) + 20px), 44.5px) !important; line-height: 1.177 !important; letter-spacing: -.02em !important;
   text-transform: none !important; margin: 0 !important; padding: 0 !important; max-width: none !important;
 }
 html body #public-site#public-site#public-site#public-site#public-site#public-site#public-site#public-site#public-site#public-site#public-site#public-site#public-site main#main .theatre-collage .tc-heading::after {

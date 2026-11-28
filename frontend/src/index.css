@@ -1687,6 +1687,15 @@ body.live-editing .header { z-index: 1; }
 #public-site [style*="--ed-h"]:not(figure):not(img):not(.photo):not(.photo-frame):not(iframe):not(video) { height: auto !important; min-height: calc(var(--ed-h) * var(--dz, 1)) !important; }
 #public-site [style*="--ed-t"] { transform: var(--ed-t) !important; }
 #public-site { overflow-x: clip; }
+/* Older phones and tablets (iPhone 6s / 7 / SE 1st gen and iPad Air 2 / mini 4 on iOS 15, older Android browsers):
+   - no container units: every "cqw" size on the site goes through var(--cq, 1cqw), which is the screen width there
+     (the page is as wide as the screen, so the layout comes out the same);
+   - no overflow: clip: the page is kept from scrolling sideways at the window instead. */
+@supports not (width: 1cqw) { :root { --cq: 1vw; } }
+@supports not (overflow: clip) {
+  html { overflow-x: hidden; }
+  #public-site #home-reference .hfn .hfn-feature-media::after { right: 0; } /* the photo's soft shadow stays on the page */
+}
 #public-site main#main { container-type: inline-size; width: 100%; box-sizing: border-box; }
 /* Design mode: the page content follows the 1440px design — full width up to 1440px, centred on
    wider screens. Header and footer stay full width and responsive. */

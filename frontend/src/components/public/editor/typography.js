@@ -13,7 +13,7 @@ const fluidSize = (value) => {
   const v = parseFloat(m[1]);
   if (v < 24) return String(value);
   const r = (n) => Math.round(n * 100) / 100;
-  return `max(calc(${v}px * var(--fz-exact, 1)), min(${v}px, max(${r(v * 0.65)}px, calc(2.4cqw + ${r(v * 0.45)}px)), max(24px, 11cqw)))`;
+  return `max(calc(${v}px * var(--fz-exact, 1)), min(${v}px, max(${r(v * 0.65)}px, calc(2.4 * var(--cq, 1cqw) + ${r(v * 0.45)}px)), max(24px, 11 * var(--cq, 1cqw))))`;
 };
 export function applyTypography(node, styles = {}) {
   if (!node) return;
