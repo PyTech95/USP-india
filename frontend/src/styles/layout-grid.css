@@ -10,12 +10,12 @@
    centred on any screen.
    ===================================================================== */
 #public-site main#main {
-  --gutter: calc((100cqw - var(--box-w)) / 2);
+  --gutter: calc((100 * var(--cq, 1cqw) - var(--box-w)) / 2);
   --inset: calc(100px * var(--dz, 1));
   --band-pad: var(--inset);
   --content-l: calc(var(--gutter) + var(--inset));
 }
-html.ed-fluid #public-site main#main { --inset: clamp(0px, calc((100cqw - 640px) * 0.12), 56px); --band-pad: max(20px, var(--inset)); --content-l: calc(var(--gutter) + var(--band-pad)); }
+html.ed-fluid #public-site main#main { --inset: clamp(0px, calc((100 * var(--cq, 1cqw) - 640px) * 0.12), 56px); --band-pad: max(20px, var(--inset)); --content-l: calc(var(--gutter) + var(--band-pad)); }
 /* (tablets and phones: text in full-width sections lines up with text inside the coloured bands) */
 
 /* Short alias for a selector strong enough to win over the page stylesheets */
@@ -83,7 +83,7 @@ html.ed-design body #public-site#public-site#public-site#public-site#public-site
 
 /* ---- Footer: same content edges as the page (it sits outside the scaled content) ---- */
 html.ed-design body #public-site#public-site#public-site #site-footer.usp-footer { padding-left: calc(var(--box-w) * 0.07467) !important; padding-right: calc(var(--box-w) * 0.07467) !important; }
-html.ed-fluid body #public-site#public-site#public-site #site-footer.usp-footer { padding-left: max(20px, clamp(0px, calc((100cqw - 640px) * 0.12), 56px)) !important; padding-right: max(20px, clamp(0px, calc((100cqw - 640px) * 0.12), 56px)) !important; }
+html.ed-fluid body #public-site#public-site#public-site #site-footer.usp-footer { padding-left: max(20px, clamp(0px, calc((100 * var(--cq, 1cqw) - 640px) * 0.12), 56px)) !important; padding-right: max(20px, clamp(0px, calc((100 * var(--cq, 1cqw) - 640px) * 0.12), 56px)) !important; }
 
 /* ---- Photo + text sections: the same two columns as text sections; text starts on the column line,
         the photo keeps its size and is centred in its half ---- */

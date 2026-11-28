@@ -1,6 +1,6 @@
 /* Boxed layout on every public page: menu and coloured sections share the home page's left/right edges. */
 #public-site.site { container-type: inline-size; }
-:root { --box-w: min(calc(100cqw - 2 * max(24px, 3.5cqw)), 1339.2px); }
+:root { --box-w: min(calc(100 * var(--cq, 1cqw) - 2 * max(24px, 3.5 * var(--cq, 1cqw))), 1339.2px); }
 
 @media (min-width: 961px) {
   html body #public-site#public-site.site #site-header .header-inner { padding-right: max(24px, min(3.5%, 50.4px)) !important; padding-left: calc(max(24px, min(3.5%, 50.4px)) + 50px) !important; box-shadow: none !important; }
@@ -100,9 +100,9 @@ html body #public-site#public-site #rakhigarhi-reference .rak-hero {
 }
 
 /* Craft & Livelihood hero: full, uncropped photo on the hero background */
-html body #public-site#public-site #craft-reference .craft-hero-frame { position: relative; display: block !important; height: clamp(520px, 50cqw, 720px); background: #2b2b2b; overflow: hidden; }
+html body #public-site#public-site #craft-reference .craft-hero-frame { position: relative; display: block !important; height: clamp(520px, 50 * var(--cq, 1cqw), 720px); background: #2b2b2b; overflow: hidden; }
 html body #public-site#public-site #craft-reference .craft-hero-photo.craft-hero-full { position: absolute; inset: 0; margin: 0; display: flex; justify-content: center; }
-html body #public-site#public-site #craft-reference figure.craft-hero-photo.craft-hero-full img { height: clamp(520px, 50cqw, 720px) !important; max-height: none !important; min-height: 0 !important; transform: none !important; width: auto !important; max-width: 100%; aspect-ratio: auto !important; object-fit: contain !important; display: block; }
+html body #public-site#public-site #craft-reference figure.craft-hero-photo.craft-hero-full img { height: clamp(520px, 50 * var(--cq, 1cqw), 720px) !important; max-height: none !important; min-height: 0 !important; transform: none !important; width: auto !important; max-width: 100%; aspect-ratio: auto !important; object-fit: contain !important; display: block; }
 html body #public-site#public-site #craft-reference .craft-hero-frame::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,.12) 32%, transparent 60%); }
 html body #public-site#public-site #craft-reference .craft-hero-frame .craft-hero-copy { position: absolute; left: 0; bottom: 0; z-index: 6; }
 @media (max-width: 760px) {
@@ -421,7 +421,7 @@ html body #public-site#public-site#public-site#public-site main :is(.hb.hb-hero,
   width: 100% !important; max-width: none !important; margin-left: 0 !important; margin-right: 0 !important;
 }
 html body #public-site#public-site#public-site#public-site main #theatre-reference .hb.hb-hero .theatre-split { --tw: var(--box-w); }
-html body #public-site#public-site#public-site#public-site main #theatre-reference .hb.hb-hero[style*="--ed-w"] .theatre-split { --tw: min(var(--ed-w), 1440px, 100cqw); }
+html body #public-site#public-site#public-site#public-site main #theatre-reference .hb.hb-hero[style*="--ed-w"] .theatre-split { --tw: min(var(--ed-w), 1440px, 100 * var(--cq, 1cqw)); }
 html body #public-site#public-site#public-site#public-site main :is(.hb.hb-hero, .hb.hb-contact_form)[style*="--ed-h"] { height: auto !important; min-height: var(--ed-h) !important; display: flex !important; flex-direction: column !important; }
 html body #public-site#public-site#public-site#public-site main :is(.hb.hb-hero, .hb.hb-contact_form)[style*="--ed-h"] > * { flex: 1 1 auto !important; }
 html body #public-site#public-site#public-site#public-site main :is(.hb.hb-hero, .hb.hb-contact_form)[style*="--ed-h"] :is(.ps-plain-hero, .ps-hero, .hero-type, .theatre-split, .rak-hero, .hero-plain, .ps-connect-page) { height: auto !important; min-height: 100% !important; flex: 1 1 auto !important; box-sizing: border-box !important; }

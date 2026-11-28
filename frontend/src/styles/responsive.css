@@ -120,7 +120,7 @@
     #public-site #site-header .nav-list.open {
       display: flex !important; flex-direction: column !important; align-items: stretch !important;
       position: absolute !important; inset: 100% 0 auto !important; width: auto !important;
-      height: auto !important; max-height: calc(100dvh - 100px) !important; overflow-y: auto !important;
+      height: auto !important; max-height: calc(100vh - var(--menu-top, 100px)) !important; max-height: calc(100dvh - var(--menu-top, 100px)) !important; overflow-y: auto !important;
       gap: 0 !important; padding: 12px max(24px, 3.5%) 24px !important;
       background: var(--nav-peach, #ebe7eb) !important;
     }
