@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { api, media } from "./api";
+import { getPublic } from "./initial";
 
 const SiteCtx = createContext(null);
 const SiteRefreshCtx = createContext(() => {});
@@ -28,7 +29,7 @@ export function applyTheme(theme, el = document.documentElement) {
 export const fontStack = (fam) => fam === "Helvetica Neue" ? `"Helvetica Neue", Helvetica, Arial, sans-serif` : `"${fam}", "Helvetica Neue", Helvetica, Arial, sans-serif`;
 
 export function loadFont(fam) {
-  if (!fam || ["Lora", "Source Sans 3", "Public Sans", "Helvetica Neue"].includes(fam)) return;
+  if (!fam || ["Public Sans", "Helvetica Neue"].includes(fam)) return; // Public Sans is the site's own font (public/fonts/v1, @font-face in index.html and ssr.py)
   const id = `font-${fam.replace(/\s/g, "-")}`;
   if (document.getElementById(id)) return;
   const l = document.createElement("link");
@@ -42,7 +43,7 @@ export function SiteProvider({ children }) {
   const [site, setSite] = useState(null);
   const refresh = () => api.get("/public/site").then((r) => { setSite(r.data); return r.data; });
   useEffect(() => {
-    api.get("/public/site").then((r) => {
+    getPublic("/public/site").then((r) => {
       if (!r.data || typeof r.data !== "object") return;
       setSite(r.data);
       if (r.data.theme) applyTheme(r.data.theme);

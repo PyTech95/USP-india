@@ -16,14 +16,9 @@ export function AuthProvider({ children }) {
   const refresh = useCallback(async () => {
     const requestEpoch = epoch.current;
     try {
-      let result;
-      try { result = await api.get("/auth/me"); }
-      catch (error) {
-        if (error.response?.status !== 401) throw error;
-        await api.post("/auth/refresh");
-        result = await api.get("/auth/me");
-      }
-      if (epoch.current === requestEpoch) setUser(result.data);
+      // (answers "nobody" to visitors instead of failing, so their browser logs no error; renews an expired session)
+      const result = await api.get("/auth/session");
+      if (epoch.current === requestEpoch) { if (result.data?.user) setUser(result.data.user); else clearSession(); }
     } catch (error) {
       if (epoch.current === requestEpoch && error.response?.status === 401) clearSession();
     }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { media } from "../../lib/api";
 import { usePreview } from "../../lib/site";
 import { PhotoPlaceholder } from "./PhotoPlaceholder";
@@ -11,8 +11,13 @@ function Pending({ ref_, testid }) {
   );
 }
 
-export function Photo({ ref_, eager = false, sizes = "(min-width: 1024px) 58vw, 100vw", crop, cropMobile, framed, testid, small, className = "", ed, captionSlot = false, fill = false, overlay = null }) {
+// Photos in a page's first section are on screen when the page opens: they load straight away and first
+// (not "lazily" on scrolling), so the page's main picture appears as early as possible.
+export const PhotoPriority = createContext(false);
+
+export function Photo({ ref_, eager: eagerProp = false, sizes = "(min-width: 1024px) 58vw, 100vw", crop, cropMobile, framed, testid, small, className = "", ed, captionSlot = false, fill = false, overlay = null }) {
   const preview = usePreview();
+  const eager = useContext(PhotoPriority) || eagerProp;
   const [showOriginal, setShowOriginal] = useState(false);
   const m = ref_?.media;
   if (!m) {

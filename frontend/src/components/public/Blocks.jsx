@@ -1,7 +1,7 @@
 import { HtmlDiv } from "./editor/HtmlDiv";
 import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUpRight, Download } from "lucide-react";
-import { Photo } from "./Photo";
+import { Photo, PhotoPriority } from "./Photo";
 import { ContactForm } from "./ContactForm";
 import { NoteList } from "./NoteList";
 import { media } from "../../lib/api";
@@ -20,7 +20,7 @@ import { NotesListing } from "./NotesListing";
 import { FilmLink } from "./FilmLink";
 import { isDesignMode, designTranslate, designZoom, zoomOf } from "../../lib/designMode";
 import { LINE_KINDS } from "./editor/lineKinds";
-import { sentences } from "../../lib/utils";
+import { sentences } from "../../lib/text";
 
 export const fontStack = (f) => `"${f}", system-ui, sans-serif`;
 const LAYOUT_PROPS = ["--ed-w", "--ed-h", "--ed-ar", "--ed-crop", "--ed-zoom", "aspectRatio", "overflow", "--ed-t", "--ed-y", "position", "alignSelf", "justifySelf", "zIndex",
@@ -562,7 +562,7 @@ export function Block(props) {
     fitSection(node, secStyle);
     fitMargins(node, secStyle);
     applySpace(node, secStyle);
-  }} data-testid={`block-${props.i}-wrap`}>{el}{extras && <SectionExtras s={props.s} />}</div>;
+  }} data-testid={`block-${props.i}-wrap`}><PhotoPriority.Provider value={props.i === 0}>{el}{extras && <SectionExtras s={props.s} />}</PhotoPriority.Provider></div>;
 }
 // Photos and texts added to a section with the live editor ("Add a photo", "Add a text"). On the desktop
 // design they sit where they were dragged (move, resize and style them like any photo or text); tablets
@@ -651,10 +651,10 @@ function BlockInner({ s, first, i, home, pageKey }) {
       <section className={`wrap section split ${d.image_side === "right" ? "right" : ""}`} data-testid={id}>
         {d.collage?.length ? (
           <div className="collage" data-testid={`${id}-collage`}>
-            {d.collage.map((c, k) => <Photo key={k} ref_={c} crop={c.crop} sizes="(min-width: 860px) 40vw, 100vw" className={`reveal collage-${c.slot || k}`} testid={`${id}-collage-${k}`} ed={sx(s, `collage.${k}`)} />)}
+            {d.collage.map((c, k) => <Photo key={k} ref_={c} crop={c.crop} sizes="(min-width: 1440px) 410px, (min-width: 861px) 30vw, 54vw" className={`reveal collage-${c.slot || k}`} testid={`${id}-collage-${k}`} ed={sx(s, `collage.${k}`)} />)}
           </div>
         ) : (
-          <Photo ref_={d.image} crop={d.crop} sizes="(min-width: 860px) 40vw, 100vw" testid={`${id}-image`} small={d.image?.size === "small"} className="reveal" ed={sx(s, "image")} />
+          <Photo ref_={d.image} crop={d.crop} sizes="(min-width: 1440px) 540px, (min-width: 861px) 40vw, (min-width: 641px) 520px, 90vw" testid={`${id}-image`} small={d.image?.size === "small"} className="reveal" ed={sx(s, "image")} />
         )}
         <div className="split-text" data-edit-region="text" data-testid={`${id}-text-region`}><Eyebrow text={d.eyebrow} ed={sx(s, "eyebrow")} />{d.heading && <H first={first} testid={`${id}-heading`} ed={sx(s, "heading")}>{d.heading}</H>}<Html html={d.body_html} testid={`${id}-body`} ed={sx(s, "body_html")} /></div>
       </section>

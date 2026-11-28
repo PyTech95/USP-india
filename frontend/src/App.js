@@ -1,7 +1,7 @@
 import "@/App.css";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation, useNavigationType } from "react-router-dom";
-import { Toaster } from "./components/ui/sonner";
+import { TOASTER_EVENT } from "./lib/notify";
 import { SiteProvider } from "./lib/site";
 import { AuthProvider, RequireAuth } from "./lib/auth";
 import PublicLayout from "./components/public/PublicLayout";
@@ -9,25 +9,28 @@ import PageView from "./pages/public/PageView";
 import FieldNotesIndex from "./pages/public/FieldNotesIndex";
 import FieldNoteView from "./pages/public/FieldNoteView";
 import NotFound from "./pages/public/NotFound";
-import Login from "./pages/admin/Login";
-import TokenPassword from "./pages/admin/TokenPassword";
-import AdminLayout from "./pages/admin/AdminLayout";
-import Dashboard from "./pages/admin/Dashboard";
-import PagesList from "./pages/admin/PagesList";
-import PageEditor from "./pages/admin/PageEditor";
-import NotesList from "./pages/admin/NotesList";
-import NoteEditor from "./pages/admin/NoteEditor";
-import MediaLibrary from "./pages/admin/MediaLibrary";
-import Menus from "./pages/admin/Menus";
-import Appearance from "./pages/admin/Appearance";
-import Enquiries from "./pages/admin/Enquiries";
-import Seo from "./pages/admin/Seo";
-import Users from "./pages/admin/Users";
-import Settings from "./pages/admin/Settings";
-import ImportExport from "./pages/admin/ImportExport";
-import EnquirySettings from "./pages/admin/EnquirySettings";
-import Traffic from "./pages/admin/Traffic";
-import { PagePreview, NotePreview } from "./pages/admin/Previews";
+// Admin pages are loaded only when an admin page is opened (visitors never download them).
+const Login = lazy(() => import("./pages/admin/Login"));
+const TokenPassword = lazy(() => import("./pages/admin/TokenPassword"));
+const AdminLayout = lazy(() => import("./pages/admin/AdminLayout"));
+const Dashboard = lazy(() => import("./pages/admin/Dashboard"));
+const PagesList = lazy(() => import("./pages/admin/PagesList"));
+const PageEditor = lazy(() => import("./pages/admin/PageEditor"));
+const NotesList = lazy(() => import("./pages/admin/NotesList"));
+const NoteEditor = lazy(() => import("./pages/admin/NoteEditor"));
+const MediaLibrary = lazy(() => import("./pages/admin/MediaLibrary"));
+const Menus = lazy(() => import("./pages/admin/Menus"));
+const Appearance = lazy(() => import("./pages/admin/Appearance"));
+const Enquiries = lazy(() => import("./pages/admin/Enquiries"));
+const Seo = lazy(() => import("./pages/admin/Seo"));
+const Users = lazy(() => import("./pages/admin/Users"));
+const Settings = lazy(() => import("./pages/admin/Settings"));
+const ImportExport = lazy(() => import("./pages/admin/ImportExport"));
+const EnquirySettings = lazy(() => import("./pages/admin/EnquirySettings"));
+const Traffic = lazy(() => import("./pages/admin/Traffic"));
+const PagePreview = lazy(() => import("./pages/admin/Previews").then((m) => ({ default: m.PagePreview })));
+const NotePreview = lazy(() => import("./pages/admin/Previews").then((m) => ({ default: m.NotePreview })));
+const AdminLoading = () => <div className="admin p-10" data-testid="admin-loading">Loading…</div>;
 
 const CHILDREN = ["rakhigarhi", "theatre", "craft-livelihood", "workshops-learning"];
 
@@ -52,6 +55,7 @@ function App() {
       <SiteProvider>
         <BrowserRouter>
           <ScrollToTop />
+          <Suspense fallback={<AdminLoading />}>
           <Routes>
             <Route element={<PublicLayout />}>
               <Route path="/" element={<PageView pageKey="home" key="home" />} />
@@ -88,11 +92,28 @@ function App() {
               <Route path="transfer" element={<ImportExport />} />
             </Route>
           </Routes>
+          </Suspense>
+          <ToasterGate />
         </BrowserRouter>
-        <Toaster position="bottom-right" />
       </SiteProvider>
     </AuthProvider>
   );
 }
 
+
+// Messages in the corner of the screen: only for the admin and for someone signed in on the website (the live editor);
+// visitors never see one, so they do not download it.
+const Toaster = lazy(() => import("./components/ui/sonner").then((m) => ({ default: m.Toaster })));
+function ToasterGate() {
+  const { pathname } = useLocation();
+  const [asked, setAsked] = useState(false);
+  useEffect(() => {
+    const ask = () => setAsked(true);
+    window.addEventListener(TOASTER_EVENT, ask);
+    return () => window.removeEventListener(TOASTER_EVENT, ask);
+  }, []);
+  const signedIn = /(^|; )csrf_token=/.test(document.cookie);
+  if (!asked && !signedIn && !pathname.startsWith("/admin")) return null;
+  return <Suspense fallback={null}><Toaster position="bottom-right" /></Suspense>;
+}
 export default App;

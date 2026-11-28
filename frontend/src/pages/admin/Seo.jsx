@@ -41,6 +41,35 @@ function GeoSettings({ onSaved }) {
   );
 }
 
+// Google Analytics 4 (the Google tag) and the search consoles' ownership codes. Saved codes are added to every
+// public page's <head> (backend/ssr.py tracking_head).
+function TrackingSettings() {
+  const { can } = useAuth();
+  const [t, setT] = useState(null);
+  useEffect(() => { api.get("/admin/settings").then((r) => setT({ ga4_id: "", google_verification: "", bing_verification: "", ...(r.data.tracking || {}) })); }, []);
+  if (!t) return null;
+  const set = (k) => (v) => setT({ ...t, [k]: v });
+  const save = async () => {
+    try { const r = await api.put("/admin/settings", { tracking: t }); setT({ ...t, ...(r.data.tracking || {}) }); toast.success("Analytics and search console codes saved"); }
+    catch (e) { toast.error(errMsg(e)); }
+  };
+  return (
+    <section className="bg-white border p-4 mb-8" data-testid="tracking-settings">
+      <h2 className="font-semibold mb-1">Analytics &amp; search consoles</h2>
+      <p className="text-sm text-muted-foreground mb-4">Paste the codes from Google and Bing; they are added to every public page. The Google tag loads after the page has opened, so it does not slow the site down, and it is not loaded for logged-in editors.</p>
+      <fieldset disabled={!can("config")}>
+        <TextIn label="Google Analytics 4 — Measurement ID" value={t.ga4_id} onChange={set("ga4_id")} placeholder="G-XXXXXXXXXX"
+          hint="Google Analytics → Admin → Data streams → your web stream → Measurement ID." testid="tracking-ga4" />
+        <TextIn label="Google Search Console — HTML tag code" value={t.google_verification} onChange={set("google_verification")} placeholder="Paste the whole <meta name=&quot;google-site-verification&quot; …> tag or just its code"
+          hint="Search Console → Add property → URL prefix → HTML tag. Save here, then press Verify in Search Console." testid="tracking-google" />
+        <TextIn label="Bing Webmaster Tools — HTML meta tag code" value={t.bing_verification} onChange={set("bing_verification")} placeholder="Paste the whole <meta name=&quot;msvalidate.01&quot; …> tag or just its code"
+          hint="Bing Webmaster Tools → Add a site → HTML Meta Tag (or import from Google Search Console instead)." testid="tracking-bing" />
+        <Button onClick={save} data-testid="tracking-save">Save analytics &amp; console codes</Button>
+      </fieldset>
+    </section>
+  );
+}
+
 export default function Seo() {
   const { can } = useAuth();
   const [a, setA] = useState(null);
@@ -74,6 +103,7 @@ export default function Seo() {
           </tbody>
         </table>
       </div>
+      <TrackingSettings />
       <GeoSettings onSaved={load} />
       <section className="bg-white border p-4">
         <h2 className="font-semibold mb-2">Redirects (301)</h2>

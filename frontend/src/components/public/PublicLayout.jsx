@@ -6,8 +6,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { useSite, PreviewCtx, SitePreviewProvider } from "../../lib/site";
 import { media } from "../../lib/api";
 import { LiveEditorProvider, useLiveEditor } from "./editor/LiveEditorProvider";
-import { SiteChromeEditor } from "./editor/SiteChromeEditor";
-import { HeaderEditor } from "./editor/HeaderEditor";
+import { SiteEditors } from "./LiveEditorLazy";
 import { HeaderStyleTag } from "./editor/HeaderStyleTag";
 import { SiteTextStyles } from "./editor/TextStyleTag";
 import { SiteText } from "./editor/SiteText";
@@ -89,7 +88,7 @@ function Header({ site: savedSite }) {
       {liveOn && canHeader && liveScope !== "header" && <button type="button" className="live-ui live-header-chip" onClick={() => setLiveScope("header")} data-testid="live-header-chip">Edit header colours &amp; layout</button>}
       <div className="wrap header-inner">
         <Link to="/" className={`brand${site?.logo ? " has-logo" : ""}${brandTextHidden ? " brand-text-hidden" : ""}`} aria-label={brandTextHidden ? `${site?.full_name || site?.brand_label || "USP"} — home` : undefined} data-testid="brand-link">
-          {site?.logo && <img src={media(site.logo.src)} alt="" width={site.logo.width} height={site.logo.height} style={{ height: 44, width: "auto" }} data-site-edit="logo_media_id" data-testid="header-logo" />}
+          {site?.logo && <img src={media(site.logo.src)} {...logoSources(site.logo, site.header_styles?.logoHeight)} alt="" width={site.logo.width} height={site.logo.height} style={{ height: 44, width: "auto" }} data-site-edit="logo_media_id" data-testid="header-logo" />}
           <span className="brand-text"><SiteText path="brand_label" className="brand-name" data-testid="header-brand-name" fallback="USP" /><SiteText path="full_name" className="brand-sub" data-testid="header-brand-subtitle" /></span>
         </Link>
         <nav aria-label="Main" ref={menuRef} data-testid="main-navigation">
@@ -167,6 +166,15 @@ function PageContent() {
   return <main id="main" tabIndex={-1} data-layout={mode.design ? "design" : "fluid"}><Fragment key={mode.design ? "design" : "fluid"}><Outlet /></Fragment></main>;
 }
 
+
+// The logo in the sizes it is stored in, so a phone or laptop downloads one about as wide as the logo is shown
+// (it is shown at the header's logo height, and never wider than 40% of the screen), not the largest.
+const logoSources = (logo, height) => {
+  const srcs = (logo.srcs || []).filter((s) => s && s.url && s.w);
+  if (srcs.length < 2 || !logo.width || !logo.height) return {};
+  const shown = Math.ceil((parseFloat(height) || 44) * (logo.width / logo.height));
+  return { srcSet: srcs.map((s) => `${media(s.url)} ${s.w}w`).join(", "), sizes: `min(${shown}px, 40vw)` };
+};
 export default function PublicLayout({ preview = false }) {
   const site = useSite();
   useHashScroll();
@@ -186,7 +194,7 @@ export default function PublicLayout({ preview = false }) {
         <PageContent />
         <Footer site={site} />
         {/* Editor panels live outside the (zoomed) page so they stay the same size and follow the mouse exactly */}
-        {typeof document !== "undefined" && createPortal(<><SiteChromeEditor /><HeaderEditor /></>, document.body)}
+        {typeof document !== "undefined" && createPortal(<SiteEditors />, document.body)}
       </div>
     </LiveEditorProvider></PreviewCtx.Provider>
   );

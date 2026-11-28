@@ -1,5 +1,5 @@
 import { useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import { useDialog } from "../../lib/dialog";
 import { Plus, X, ArrowLeft, ArrowRight } from "lucide-react";
 import { HtmlDiv } from "./editor/HtmlDiv";
 import { Photo } from "./Photo";
@@ -55,6 +55,8 @@ function TeamStory({ people, label, at, onShow, id }) {
   const prev = k > 0 ? withStory[k - 1] : withStory[withStory.length - 1];
   const next = k < withStory.length - 1 ? withStory[k + 1] : withStory[0];
   const many = withStory.length > 1;
+  const Dialog = useDialog(at !== null);
+  if (!Dialog) return null;
   return <Dialog.Root open={!!person} onOpenChange={(o) => { if (!o) onShow(null); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="team-story-overlay" data-testid="team-story-overlay" />

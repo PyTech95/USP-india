@@ -23,7 +23,7 @@ export function NoteList({ items, ed, part }) {
             <p className="meta" style={{ margin: 0 }} data-site-style="display.notes-meta" data-testid={`note-meta-${n.slug}`}>{n.author}{n.author ? " · " : ""}<time dateTime={n.published_at}>{fmtDate(n.published_at)}</time></p>
             {on && <Link to={`/field-notes/${n.slug}?edit=1`} className="more-link live-note-link" data-live-navigate data-testid={`edit-note-${n.slug}`}><Pencil size={14} /> Edit story & image</Link>}
           </article>
-          <div data-sec-part={part}>{n.cover && <Photo ref_={{ media: n.cover }} sizes="(min-width: 860px) 30vw, 90vw" crop="4/3" framed testid={`note-card-image-${n.slug}`} ed={ed?.(`list.related.${i}.image`)} />}</div>
+          <div data-sec-part={part}>{n.cover && <Photo ref_={{ media: n.cover }} sizes="(min-width: 1440px) 390px, (min-width: 861px) 27vw, 90vw" crop="4/3" framed testid={`note-card-image-${n.slug}`} ed={ed?.(`list.related.${i}.image`)} />}</div>
         </li>
       ))}
     </ul>

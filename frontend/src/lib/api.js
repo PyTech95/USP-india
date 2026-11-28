@@ -1,5 +1,5 @@
 import axios from "axios";
-import { toast } from "sonner";
+import { notify } from "./notify";
 
 export const BACKEND = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/+$/, "");
 export const api = axios.create({ baseURL: `${BACKEND}/api`, withCredentials: true });
@@ -15,7 +15,7 @@ api.interceptors.request.use((cfg) => {
 let refreshing = null;
 api.interceptors.response.use(
   (r) => {
-    if (r.headers["x-content-release-state"] === "pending") toast.warning("Saved here, but republish preparation is pending. Retry it in Import / Export.", { id: "content-release-pending" });
+    if (r.headers["x-content-release-state"] === "pending") notify.warning("Saved here, but republish preparation is pending. Retry it in Import / Export.", { id: "content-release-pending" });
     return r;
   },
   async (err) => {

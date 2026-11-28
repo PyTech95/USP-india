@@ -45,7 +45,7 @@ export function HomeFieldNotes({ s, id, ed }) {
           {cards.map((c, k) => (
             <article className="hfn-card" key={k} data-testid={`${id}-card-${k}`}>
               <div className="hfn-card-media">
-                <Photo ref_={c.image} crop={ratio(k)} cropMobile="4 / 3" sizes="(min-width: 860px) 32vw, 100vw" testid={`${id}-card-${k}-image`} ed={ed(`cards.${k}.image`)} />
+                <Photo ref_={c.image} crop={ratio(k)} cropMobile="4 / 3" sizes="(min-width: 1440px) 440px, (min-width: 651px) 30vw, 90vw" testid={`${id}-card-${k}-image`} ed={ed(`cards.${k}.image`)} />
               </div>
               {c.title && <h3 className="hfn-card-title" data-testid={`${id}-card-${k}-title`} {...ed(`cards.${k}.title`)}><Link to={hrefFor(c)}>{c.title}</Link></h3>}
               {c.text && <p className="hfn-card-text" data-testid={`${id}-card-${k}-description`} {...ed(`cards.${k}.text`)}>{c.text}</p>}

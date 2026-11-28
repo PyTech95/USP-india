@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, Fragment } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
+import { getPublic } from "../../lib/initial";
 import { useMeta, useSite, SITE_URL } from "../../lib/site";
 import { NoteReader } from "../../components/public/NoteReader";
 import { NotesListing } from "../../components/public/NotesListing";
 import { Blocks } from "../../components/public/Blocks";
-import { LiveEditor } from "../../components/public/LiveEditor";
+import { LiveEditor } from "../../components/public/LiveEditorLazy";
 import { Crumbs } from "./PageView";
 import { useScrollReveal } from "../../lib/useScrollReveal";
 
@@ -17,7 +18,7 @@ export default function FieldNotesIndex() {
   const [rev, setRev] = useState(0);
   const orig = useRef(null);
 
-  useEffect(() => { api.get("/public/pages/field-notes").then((r) => { setPageData(r.data.content); if (!orig.current) orig.current = r.data.content; }).catch(() => setPageData((cur) => cur || { title: "Field Notes", sections: [] })); }, []);
+  useEffect(() => { getPublic("/public/pages/field-notes").then((r) => { setPageData(r.data.content); if (!orig.current) orig.current = r.data.content; }).catch(() => setPageData((cur) => cur || { title: "Field Notes", sections: [] })); }, []);
 
   useScrollReveal([pageData, rev, category, q, page]);
 

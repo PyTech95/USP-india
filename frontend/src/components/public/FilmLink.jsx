@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import { useDialog } from "../../lib/dialog";
 import { Play, X } from "lucide-react";
 
 // Only site files (/films/…) or web addresses can be played.
@@ -12,6 +12,7 @@ export function FilmLink({ url, poster, label, eyebrow, title, id, ed = {} }) {
   // start the film once, as the pop-up opens (the click allows sound); if a browser still refuses, its play
   // button is there. Stable, so a re-render never restarts a film the viewer paused.
   const start = useCallback((video) => { if (video) { const p = video.play(); if (p && p.catch) p.catch(() => {}); } }, []);
+  const Dialog = useDialog(open);
   const src = safe(url);
   if (!src) return null;
   const show = () => { if (!document.body.classList.contains("live-editing")) setOpen(true); };
@@ -21,7 +22,7 @@ export function FilmLink({ url, poster, label, eyebrow, title, id, ed = {} }) {
         <span className="film-link-icon" aria-hidden="true"><Play size={18} fill="currentColor" strokeWidth={0} /></span>
         <span className="film-link-label" data-edit-text>{label || "Watch An Excerpt"}</span>
       </button>
-      <Dialog.Root open={open} onOpenChange={setOpen}>
+      {Dialog && <Dialog.Root open={open} onOpenChange={setOpen}>
         <Dialog.Portal>
           <Dialog.Overlay className="film-overlay" data-testid="film-overlay" />
           <Dialog.Content className="film-dialog" aria-describedby={undefined} data-testid="film-dialog">
@@ -37,7 +38,7 @@ export function FilmLink({ url, poster, label, eyebrow, title, id, ed = {} }) {
             </div>
           </Dialog.Content>
         </Dialog.Portal>
-      </Dialog.Root>
+      </Dialog.Root>}
     </div>
   );
 }
