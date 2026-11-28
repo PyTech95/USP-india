@@ -21,6 +21,15 @@ def picture(m, cls="", eager=False, sizes="(min-width: 1024px) 60vw, 100vw"):
     return f'<img src="{E(m["src"])}" srcset="{E(srcset)}" sizes="{sizes}" width="{m["width"]}" height="{m["height"]}" alt="{E(m["alt"])}" class="{cls}" {load}>'
 
 
+def preload_image(m, sizes):
+    """Start downloading a photo the finished page shows first, with the same sizes as its <img> there (so the
+    browser picks the same file and uses this download)."""
+    if not m or not m.get("srcs"):
+        return ""
+    srcset = ", ".join(f"{x['url']} {x['w']}w" for x in m["srcs"])
+    return f'<link rel="preload" as="image" imagesrcset="{E(srcset)}" imagesizes="{E(sizes)}" fetchpriority="high">'
+
+
 def figure(ref, eager=False, sizes=None):
     m = (ref or {}).get("media")
     if not m:
@@ -354,9 +363,13 @@ async def render(raw_path):
                 # first thing on the page, starts downloading straight away (same sizes as NoteReader.jsx SIZES.stripFirst)
                 notes_initial = listing
                 cover = (listing["items"] or [{}])[0].get("cover") or {}
-                if cover.get("srcs"):
-                    srcset = ", ".join(f"{x['url']} {x['w']}w" for x in cover["srcs"])
-                    preload = f'<link rel="preload" as="image" imagesrcset="{E(srcset)}" imagesizes="(min-width: 1440px) 270px, (min-width: 761px) 19vw, 92vw" fetchpriority="high">'
+                preload = preload_image(cover, "(min-width: 1440px) 270px, (min-width: 761px) 19vw, 92vw")
+        # a photo added to the first section with the live editor ("Add a photo") is drawn straight away by the
+        # finished page (Blocks.jsx SectionExtras, same sizes): it starts downloading with the page
+        first_extra = next((x["image"]["media"] for x in ((c["sections"] or [{}])[0].get("data") or {}).get("extras") or []
+                            if isinstance(x, dict) and isinstance(x.get("image"), dict) and x["image"].get("media")), None)
+        if first_extra and not preload:
+            preload = preload_image(first_extra, "(min-width: 1200px) 40vw, 100vw")
         og = await share_image(seo, site, hero_img or first_image(c["sections"]) or site.get("default_share"))
         initial = {"/public/site": site, f"/public/pages/{key}": p}
         if notes_initial:
