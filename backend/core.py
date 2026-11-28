@@ -234,7 +234,7 @@ def media_public_ok(m):
 
 # Sizes a photo is offered in on the site: the stored ones (800 and 1600 px wide) and two in-between sizes made
 # when first asked for (routes_media), so phones and laptops download a photo close to the size they show it.
-EXTRA_WIDTHS = (480, 1200)
+EXTRA_WIDTHS = (480, 640, 960, 1200)  # in-between sizes, so phones and laptops get a file close to the size shown
 
 
 def public_widths(m):
