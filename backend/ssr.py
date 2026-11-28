@@ -220,7 +220,9 @@ def doc(site, title, desc, canonical, body, jsonld, noindex=False, og_image=None
     fav = f'<link rel="icon" href="{site["favicon"]["src"]}">' if site.get("favicon") else ""
     ld = json.dumps(jsonld, ensure_ascii=False).replace("<", "\\u003c")  # (no "</script>" can end it early)
     # if the site's script can't load, show this plain version straight away (see "booting" below)
-    scripts = "".join(f'<script defer src="{s}" onerror="document.documentElement.classList.remove(\'booting\')"></script>' for s in SCRIPTS)
+    # fetchpriority: the site's script draws the page, so it comes before photos further down (browsers give scripts
+    # loaded with "defer" a low priority by default)
+    scripts = "".join(f'<script defer fetchpriority="high" src="{s}" onerror="document.documentElement.classList.remove(\'booting\')"></script>' for s in SCRIPTS)
     footer = f'<footer><p>{E(site.get("footer_text") or "")}</p><details><summary>Privacy</summary>{site.get("privacy_html") or ""}</details></footer>'
     # (The finished page appears at once, without a fade: browsers count a page as shown only once a fade-in has
     # finished, which would make it seem a third of a second slower to visitors' browsers and to Google.)
