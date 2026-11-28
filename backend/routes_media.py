@@ -271,7 +271,7 @@ async def public_file(mid: str):
 _MEDIA_CACHE = Path(os.environ.get("MEDIA_CACHE_DIR") or (Path(__file__).resolve().parent / ".media-cache"))
 
 
-_ENCODING = 2  # change when _convert makes different files, so none made the old way is served again
+_ENCODING = 3  # change when _convert makes different files, so none made the old way is served again
 
 
 def _convert(data, width, webp):
@@ -281,12 +281,14 @@ def _convert(data, width, webp):
     if im.width > width:
         im.thumbnail((width, 100000), Image.LANCZOS)
     alpha = im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info)
+    if alpha and im.convert("RGBA").getchannel("A").getextrema()[0] == 255:
+        alpha = False  # saved with a see-through layer that is not used (many PNG photos): a photo
     buf = io.BytesIO()
     if webp:
-        # photos: quality 75 (WebP's usual setting; about a third smaller than the JPEG); logos and other pictures
-        # with see-through parts: lossless, so their edges and lettering stay crisp
+        # photos: quality 75 (WebP's usual setting; a fraction of a PNG, about a third smaller than the JPEG);
+        # logos and other pictures with see-through parts: higher quality, with exact edges
         if alpha:
-            im.convert("RGBA").save(buf, "WEBP", lossless=True, quality=80, method=5)
+            im.convert("RGBA").save(buf, "WEBP", quality=90, alpha_quality=100, method=5)
         else:
             im.convert("RGB").save(buf, "WEBP", quality=75, method=5)
         return buf.getvalue(), "image/webp"

@@ -27,7 +27,7 @@ export const SIZES = {
   stripFirst: "(min-width: 1440px) 270px, (min-width: 761px) 19vw, 92vw",
   strip: "(min-width: 1440px) 290px, (min-width: 761px) 20vw, 46vw",
   a: "(min-width: 1440px) 410px, (min-width: 761px) 29vw, 62vw",
-  b: "(min-width: 1600px) 690px, (min-width: 861px) 41vw, (min-width: 761px) 48vw, 90vw",
+  b: "(min-width: 860px) 40vw, 92vw", // (this photo has no set width: it is drawn at this size, so it stays as it was)
   c: "(min-width: 1440px) 840px, (min-width: 761px) 59vw, 90vw",
   second: "(min-width: 1440px) 200px, (min-width: 761px) 14vw, 27vw",
 };
