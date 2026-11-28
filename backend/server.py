@@ -241,7 +241,11 @@ if _BUILD.is_dir() and (_BUILD / "index.html").is_file():
             # a built script, stylesheet or image that is not there is "not found" — never the page
             # itself (browsers refuse a page as a script or stylesheet, and would keep it cached)
             return PlainTextResponse("Not found", status_code=404, headers={"Cache-Control": "no-store"})
-        if _NO_SSR.match(full_path) or "text/html" not in request.headers.get("accept", "text/html"):
+        accept = (request.headers.get("accept") or "*/*").lower()
+        wants_page = "text/html" in accept or "*/*" in accept or "application/xhtml" in accept
+        # (crawlers and checkers often ask for "*/*" — Google's site verification, Bing, link previews — and must get
+        # the page itself, with its title, description and verification tags, not the admin's page shell)
+        if _NO_SSR.match(full_path) or not wants_page:
             # always re-check the page shell, so a new deployment's CSS/JS is picked up straight away
             return FileResponse(_BUILD / "index.html", headers={"Cache-Control": "no-cache"})
         shell = _page_shell()  # this build's script and stylesheet names
