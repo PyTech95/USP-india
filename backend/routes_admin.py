@@ -441,7 +441,27 @@ def check_theme(theme):
 FONTS = {"heading": ["Public Sans", "Lora", "Source Serif 4", "Libre Baskerville"], "body": ["Public Sans", "Source Sans 3", "Noto Sans", "Atkinson Hyperlegible"],
          "site": ["Helvetica Neue", "Public Sans", "Source Sans 3", "Noto Sans", "Work Sans", "Montserrat", "Poppins", "Raleway", "Lora", "Literata", "Merriweather", "Playfair Display"]}
 SETTINGS_FIELDS = {"site_name", "full_name", "tagline", "logo_media_id", "favicon_media_id", "theme", "footer_text", "privacy_html",
-                   "contact", "social", "preview_banner", "indexing_enabled", "default_share_media_id", "live_editor_enabled", "geo"}
+                   "contact", "social", "preview_banner", "indexing_enabled", "default_share_media_id", "live_editor_enabled", "geo", "tracking"}
+# Google Analytics 4 and the search consoles' ownership codes (Admin → SEO & Sharing → Analytics & search consoles).
+# The whole <meta …> tag Google or Bing shows may be pasted: only its code is kept.
+TRACKING_FIELDS = {"ga4_id": (r"G-[A-Z0-9]{4,20}", "Google Analytics ID (it looks like G-XXXXXXXXXX)"),
+                   "google_verification": (r"[A-Za-z0-9_\-]{8,120}", "Google Search Console code"),
+                   "bing_verification": (r"[A-Za-z0-9_\-]{8,120}", "Bing Webmaster Tools code")}
+
+
+def clean_tracking(raw):
+    out = {}
+    for key, (pattern, label) in TRACKING_FIELDS.items():
+        value = str((raw or {}).get(key) or "").strip()
+        tag = re.search(r"""content\s*=\s*["']([^"']+)["']""", value)
+        if tag:
+            value = tag.group(1).strip()
+        if key == "ga4_id":
+            value = value.upper()
+        if value and not re.fullmatch(pattern, value):
+            raise HTTPException(400, f"That does not look like a {label}. Please check and paste it again.")
+        out[key] = value
+    return out
 
 
 class SiteLivePatch(BaseModel):
@@ -586,6 +606,8 @@ async def update_settings(body: dict, user=Depends(require("config"))):
         upd["theme"]["base_size"] = min(22, max(16, int(upd["theme"].get("base_size", 18))))
     if "social" in upd:
         upd["social"] = [{"label": str(x.get("label", ""))[:60], "url": str(x.get("url", ""))[:300]} for x in upd["social"] if str(x.get("url", "")).startswith("https://")]
+    if "tracking" in upd:
+        upd["tracking"] = clean_tracking(upd["tracking"] if isinstance(upd["tracking"], dict) else {})
     if "geo" in upd:
         g = upd["geo"] if isinstance(upd["geo"], dict) else {}
         upd["geo"] = {"org_description": str(g.get("org_description", ""))[:1000], "area_served": str(g.get("area_served", ""))[:200],

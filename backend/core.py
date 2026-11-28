@@ -232,9 +232,21 @@ def media_public_ok(m):
     return bool(m) and not m.get("is_deleted") and m.get("kind") in ("image", "file")
 
 
+# Sizes a photo is offered in on the site: the stored ones (800 and 1600 px wide) and two in-between sizes made
+# when first asked for (routes_media), so phones and laptops download a photo close to the size they show it.
+EXTRA_WIDTHS = (480, 1200)
+
+
+def public_widths(m):
+    stored = [d["w"] for d in m.get("derivs", [])]
+    if not stored:
+        return []
+    return sorted(set(stored) | {w for w in EXTRA_WIDTHS if w < stored[-1]})
+
+
 def media_public_view(m, override=None):
     override = override or {}
-    srcs = [{"w": d["w"], "url": f"/api/media/{m['id']}/{d['w']}?v={m.get('version', 1)}"} for d in m.get("derivs", [])]
+    srcs = [{"w": w, "url": f"/api/media/{m['id']}/{w}?v={m.get('version', 1)}"} for w in public_widths(m)]
     largest = m["derivs"][-1] if m.get("derivs") else {"w": m.get("width"), "h": m.get("height")}
     return {
         "id": m["id"], "kind": m.get("kind"), "width": largest["w"], "height": largest["h"], "srcs": srcs,

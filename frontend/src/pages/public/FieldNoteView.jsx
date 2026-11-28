@@ -3,10 +3,11 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Download } from "lucide-react";
 import { api, fmtDate, media } from "../../lib/api";
+import { getPublic } from "../../lib/initial";
 import { useMeta, useSite, SITE_URL } from "../../lib/site";
 import { Photo } from "../../components/public/Photo";
 import { NoteList } from "../../components/public/NoteList";
-import { LiveEditor } from "../../components/public/LiveEditor";
+import { LiveEditor } from "../../components/public/LiveEditorLazy";
 import { sx } from "../../components/public/Blocks";
 import { SiteText } from "../../components/public/editor/SiteText";
 import { Crumbs } from "./PageView";
@@ -58,7 +59,7 @@ export default function FieldNoteView() {
   useEffect(() => {
     let current = true;
     setData(undefined);
-    api.get(`/public/notes/${slug}`).then((r) => { if (current) setData(r.data?.note ? r.data : null); }).catch(() => { if (current) setData(null); });
+    getPublic(`/public/notes/${slug}`).then((r) => { if (current) setData(r.data?.note ? r.data : null); }).catch(() => { if (current) setData(null); });
     return () => { current = false; };
   }, [slug]);
   if (data === undefined) return <div className="wrap section" style={{ minHeight: "60vh" }} aria-busy="true" data-testid="note-loading" />;

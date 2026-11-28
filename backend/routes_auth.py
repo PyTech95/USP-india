@@ -88,6 +88,25 @@ async def me(user=Depends(current_user)):
     return user | {"permissions": sorted(PERMS[user["role"]])}
 
 
+@router.get("/session")
+async def session(request: Request, response: Response):
+    """Who is logged in, for the public pages: always answers (user: null for visitors), so a visitor's browser
+    never logs a failed request. Renews an expired access cookie from a valid refresh cookie, like /refresh."""
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        u = await current_user(request)
+    except HTTPException:
+        try:
+            payload = jwt.decode(request.cookies.get("refresh_token") or "", JWT_SECRET, algorithms=["HS256"])
+        except jwt.InvalidTokenError:
+            return {"user": None}
+        u = await db.users.find_one({"id": payload.get("sub"), "active": True}, {"_id": 0, "password_hash": 0}) if payload.get("type") == "refresh" else None
+        if not u:
+            return {"user": None}
+        set_session(response, u["id"])
+    return {"user": u | {"permissions": sorted(PERMS[u["role"]])}}
+
+
 @router.post("/refresh")
 async def refresh(request: Request, response: Response):
     t = request.cookies.get("refresh_token")

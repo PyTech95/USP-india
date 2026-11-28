@@ -14,7 +14,7 @@ import routes_content_json
 import analytics
 import mailer
 from content_sync import runtime as content_runtime
-from seed import seed, apply_header_update, apply_page_updates, apply_style_updates, apply_social_updates
+from seed import seed, apply_header_update, apply_page_updates, apply_style_updates, apply_social_updates, apply_seo_updates
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 app = FastAPI(title="USP India CMS", docs_url=None, redoc_url=None, openapi_url=None)
@@ -53,6 +53,24 @@ for r in (routes_auth.router, routes_admin.router, routes_media.router, routes_p
 app.add_middleware(CORSMiddleware, allow_credentials=True, allow_origins=ALLOWED_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 
+class CompressText:
+    """The site's data (/api/…, except photos) and the files for search engines and AI assistants, compressed when
+    the browser accepts it (pages and the site's scripts are compressed where they are sent: see spa_fallback)."""
+    PATHS = ("/llms.txt", "/llms-full.txt", "/sitemap.xml", "/robots.txt", "/.well-known/ard.json")
+
+    def __init__(self, app):
+        from starlette.middleware.gzip import GZipMiddleware
+        self.app, self.gzip = app, GZipMiddleware(app, minimum_size=1024, compresslevel=6)
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "") if scope["type"] == "http" else ""
+        text = (path.startswith("/api/") and not path.startswith("/api/media/")) or path in self.PATHS
+        await (self.gzip if text else self.app)(scope, receive, send)
+
+
+app.add_middleware(CompressText)
+
+
 @app.middleware("http")
 async def coordinate_content_writes(request: Request, call_next):
     try:
@@ -76,6 +94,7 @@ async def startup():
     await apply_page_updates()
     await apply_style_updates()
     await apply_social_updates()
+    await apply_seo_updates()
 
 
 @app.get("/api/health")
@@ -100,7 +119,7 @@ from pathlib import Path as _Path
 
 _BUILD = _Path(__file__).resolve().parent.parent / "frontend" / "build"
 if _BUILD.is_dir() and (_BUILD / "index.html").is_file():
-    from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
+    from fastapi.responses import FileResponse, PlainTextResponse, RedirectResponse
     import ssr as _ssr
     import routes_public as _public
 
@@ -147,6 +166,18 @@ if _BUILD.is_dir() and (_BUILD / "index.html").is_file():
         from fastapi.responses import Response
         return Response(cached[1], media_type=_TEXT[path.suffix.lower()], headers={**headers, "Content-Encoding": "gzip"})
 
+    def _html(request, text, status=200):
+        """A page, compressed when the browser accepts it (pages carry their text and data, so about a quarter
+        of the size); always re-checked, so a new deployment's CSS/JS is picked up straight away."""
+        import gzip
+        from fastapi.responses import Response
+        headers = {"Cache-Control": "no-cache", "Vary": "Accept-Encoding"}
+        body = text.encode("utf-8")
+        if "gzip" in (request.headers.get("accept-encoding") or "") and len(body) >= 1024:
+            return Response(gzip.compress(body, compresslevel=6), status_code=status, media_type="text/html; charset=utf-8",
+                            headers={**headers, "Content-Encoding": "gzip"})
+        return Response(body, status_code=status, media_type="text/html; charset=utf-8", headers=headers)
+
     def _video(path, request):
         """A film (frontend/build/films/…) with byte ranges: phones and Safari only play (and seek in) a
         video when the server can send part of it."""
@@ -185,6 +216,14 @@ if _BUILD.is_dir() and (_BUILD / "index.html").is_file():
     async def llms_txt():
         return await _public.llms_txt()
 
+    @app.get("/llms-full.txt", include_in_schema=False)
+    async def llms_full_txt():
+        return await _public.llms_full_txt()
+
+    @app.get("/.well-known/ard.json", include_in_schema=False)
+    async def ard_json():
+        return await _public.ard_manifest()
+
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str, request: Request):
         if full_path.startswith("api/"):
@@ -195,6 +234,8 @@ if _BUILD.is_dir() and (_BUILD / "index.html").is_file():
                 return _video(candidate, request)
             if candidate.suffix.lower() in _TEXT:
                 return _text_file(candidate, request)
+            if candidate.suffix.lower() == ".woff2":  # the site's own fonts (/fonts/v1/…: a new version gets a new folder)
+                return FileResponse(candidate, media_type="font/woff2", headers={"Cache-Control": "public, max-age=31536000, immutable"})
             return FileResponse(candidate)
         if full_path.startswith("static/"):
             # a built script, stylesheet or image that is not there is "not found" — never the page
@@ -212,4 +253,4 @@ if _BUILD.is_dir() and (_BUILD / "index.html").is_file():
             return FileResponse(_BUILD / "index.html", headers={"Cache-Control": "no-cache"})
         if status in (301, 302, 307, 308) and headers.get("Location"):
             return RedirectResponse(headers["Location"], status_code=status)
-        return HTMLResponse(html_text.replace("</head>", shell["css"] + "</head>", 1), status_code=status, headers={"Cache-Control": "no-cache"})
+        return _html(request, html_text.replace("</head>", shell["css"] + "</head>", 1), status)

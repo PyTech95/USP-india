@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Pencil, Globe, LogOut, X, PanelTop } from "lucide-react";
-import { toast } from "sonner";
+import { notify } from "../../../lib/notify";
 import { useAuth } from "../../../lib/auth";
 import { errMsg } from "../../../lib/api";
 
@@ -76,7 +76,7 @@ export function LiveEditorProvider({ children, preview = false }) {
   }, [dirty, on, scope, registerDirty]);
   const endSession = async () => {
     if (dirty && !window.confirm("Discard unsaved changes and log out?")) return;
-    try { await logout(); } catch (e) { toast.error(errMsg(e)); }
+    try { await logout(); } catch (e) { notify.error(errMsg(e)); }
   };
   return <Context.Provider value={{ on, enabled, setOn, scope, setScope, registerDirty, canHeader: can("config"), headerPreview: on && scope === "header" ? headerPreview : null, setHeaderPreview, textStylePreview: on && scope === "site" ? textStylePreview : null, setTextStylePreview }}>
     {children}

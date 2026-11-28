@@ -2,8 +2,11 @@ import io
 import hashlib
 from fastapi import APIRouter, Request, HTTPException, Depends, UploadFile, File, Form
 from fastapi.responses import Response
+import os
+from pathlib import Path
+from starlette.concurrency import run_in_threadpool
 from core import (db, now, new_id, require, current_user, can, process_image, put_object, get_object,
-                  media_public_ok, collect_media_ids, MAX_UPLOAD, APP_NAME)
+                  media_public_ok, collect_media_ids, public_widths, MAX_UPLOAD, APP_NAME)
 
 router = APIRouter(prefix="/api")
 _cache = {}
@@ -262,17 +265,76 @@ async def public_file(mid: str):
     return serve(await fetch(m["original_path"]), "application/pdf", "public, max-age=300", m.get("filename"))
 
 
-@router.get("/media/{mid}/{w}")
-async def public_image(mid: str, w: int):
-    m = await db.media.find_one({"id": mid}, {"_id": 0})
-    if not media_public_ok(m) or m.get("kind") != "image":
-        raise HTTPException(404, "Not found")
-    d = next((x for x in m["derivs"] if x["w"] == w), None)
-    if not d:
-        raise HTTPException(404, "Not found")
+# Photos on the site are sent in the size the screen needs (extra in-between sizes, see core.public_widths) and,
+# to browsers that read it (all current ones), as WebP: about a third smaller than the stored JPEG at the same look.
+# Made once per size and kept in MEDIA_CACHE_DIR; the address never changes for a given photo version.
+_MEDIA_CACHE = Path(os.environ.get("MEDIA_CACHE_DIR") or (Path(__file__).resolve().parent / ".media-cache"))
+
+
+_ENCODING = 2  # change when _convert makes different files, so none made the old way is served again
+
+
+def _convert(data, width, webp):
+    from PIL import Image
+    im = Image.open(io.BytesIO(data))
+    im.load()
+    if im.width > width:
+        im.thumbnail((width, 100000), Image.LANCZOS)
+    alpha = im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info)
+    buf = io.BytesIO()
+    if webp:
+        # photos: quality 75 (WebP's usual setting; about a third smaller than the JPEG); logos and other pictures
+        # with see-through parts: lossless, so their edges and lettering stay crisp
+        if alpha:
+            im.convert("RGBA").save(buf, "WEBP", lossless=True, quality=80, method=5)
+        else:
+            im.convert("RGB").save(buf, "WEBP", quality=75, method=5)
+        return buf.getvalue(), "image/webp"
+    if alpha:
+        im.convert("RGBA").save(buf, "PNG", optimize=True)
+        return buf.getvalue(), "image/png"
+    im.convert("RGB").save(buf, "JPEG", quality=84, optimize=True, progressive=True)
+    return buf.getvalue(), "image/jpeg"
+
+
+async def _image_variant(m, w, webp):
+    stored = next((x for x in m["derivs"] if x["w"] == w), None)
+    if stored and not webp:
+        return await fetch(stored["path"]), stored["ctype"]
+    # made from the stored size of the same width, or the next larger one
+    source = stored or next((x for x in m["derivs"] if x["w"] >= w), m["derivs"][-1])
+    ctype = "image/webp" if webp else source["ctype"]
+    key = hashlib.sha1(f"{source['path']}|{w}|{ctype}|{_ENCODING}".encode()).hexdigest()[:24]
+    path = _MEDIA_CACHE / f"{m['id']}-{key}.{ctype.split('/')[1]}"
     try:
-        data = await fetch(d["path"])
+        if path.is_file():
+            return path.read_bytes(), ctype
+    except OSError:
+        pass
+    data, ctype = await run_in_threadpool(_convert, await fetch(source["path"]), w, webp)
+    try:
+        _MEDIA_CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.write_bytes(data)
+        tmp.replace(path)
+    except OSError:
+        pass  # (a read-only disk only means it is made again next time)
+    return data, ctype
+
+
+@router.get("/media/{mid}/{w}")
+async def public_image(mid: str, w: int, request: Request):
+    m = await db.media.find_one({"id": mid}, {"_id": 0})
+    if not media_public_ok(m) or m.get("kind") != "image" or not m.get("derivs"):
+        raise HTTPException(404, "Not found")
+    if w not in public_widths(m):
+        raise HTTPException(404, "Not found")
+    webp = "image/webp" in (request.headers.get("accept") or "")
+    try:
+        data, ctype = await _image_variant(m, w, webp)
     except Exception:
         # Transient object-storage error (e.g. rate limit) — 503 so caches don't store it and the browser retries.
         raise HTTPException(503, "Image temporarily unavailable")
-    return serve(data, d["ctype"], "public, max-age=31536000, immutable")
+    response = serve(data, ctype, "public, max-age=31536000, immutable")
+    response.headers["Vary"] = "Accept"
+    return response

@@ -225,6 +225,105 @@ async def apply_social_updates():
         await db.settings.update_one({"key": "site"}, {"$set": {"social": items, "updated_at": now()}, "$addToSet": {"applied_updates": {"$each": new}}})
 
 
+# One-time search updates that ship with a release (same rules as HEADER_UPDATES):
+# 28 Nov 2026 — the site is public: search engines may index it (robots.txt, sitemap, llms.txt and every page's
+# robots tag follow this switch; it can be switched off again in Admin → Settings).
+SITE_SETTING_UPDATES = [("2026-11-28-indexing-on", {"indexing_enabled": True})]
+# How AI assistants and search engines describe USP (Admin → SEO & Sharing → AI answers), set only while empty.
+GEO_DEFAULTS = ("2026-11-28-geo", {
+    "org_description": "Urban Suburban Perspectives (USP India) works at the intersection of heritage, art and culture. Its work ranges from "
+                       "heritage conservation, restoring a historic haveli and chaupal in Rakhigarhi, Haryana, to traditional crafts with "
+                       "women in Rakhigarhi and original theatre. It aims to preserve and renew cultural knowledge, nurture artistic "
+                       "expression and create opportunities for learning, livelihood and community engagement.",
+    "area_served": "Rakhigarhi and Gurugram, Haryana, India",
+})
+# Search titles and descriptions (Admin → Pages → the page → Search & sharing), written from each page's own text.
+# A title is set only where the page has none of its own; a description only where it is still the one the site
+# was set up with.
+SEO_PAGE_UPDATES = ("2026-11-28-seo-text", {
+    "home": ("USP India — Urban Suburban Perspectives: Heritage & Culture",
+             "Urban Suburban Perspectives (USP India) works across heritage, art and culture: restoring a haveli in Rakhigarhi, reviving crafts, original theatre, learning."),
+    "about": ("Who We Are — Urban Suburban Perspectives (USP India)",
+              "USP India works at the intersection of heritage, art and culture, from heritage conservation and traditional crafts to original theatre. Meet the core team."),
+    "rakhigarhi": ("Rakhigarhi: Haveli & Chaupal Restoration | USP India",
+                   "Rakhigarhi is a major Indus Valley site and a living village. USP is restoring a historic haveli and chaupal as spaces for craft, learning and visitors."),
+    "theatre": ("Original Theatre & The Prayer Meeting Edit | USP India",
+                "For over a decade USP has staged original theatre on family, ritual and social convention. Now: The Prayer Meeting Edit, a comedy set at a chautha."),
+    "craft-livelihood": ("Craft & Livelihood: Women Artisans of Rakhigarhi | USP India",
+                         "Women in Rakhigarhi are building skills and new livelihoods through basket making, papier-mâché and dhurrie weaving, with artists, designers and craftspeople."),
+    "workshops-learning": ("Workshops & Heritage Guide Program, Rakhigarhi | USP India",
+                           "The Heritage Guide Program trains women from Rakhigarhi to share their village's history; creative workshops bring artists and makers together to learn."),
+    "field-notes": ("Field Notes: Heritage, Art & Culture Stories | USP India",
+                    "Encounters, observations and reflections from USP India's work in heritage, art and culture: the Rakhigarhi haveli, craft, theatre and learning."),
+    "connect": ("Contact USP India — Urban Suburban Perspectives, Gurgaon",
+                "Contact USP India (Urban Suburban Perspectives) about heritage, craft, theatre and learning: collaborations, volunteering and enquiries. info@uspindia.org"),
+})
+# Descriptions of photos that had none (Media library → the photo → "Alt text"), read by search engines and screen
+# readers; set only while a photo still has no description.
+PHOTO_ALT_UPDATES = ("2026-11-28-photo-alt", {
+    "ae850f4ac8c84e6c9d73d219377debc1": "A lone tree on open land in Rakhigarhi, Haryana",
+    "2a20600fb55447b68f4712ed86fb31ad": "A weathered clay pot on display",
+    "644bc073f4734261a52fab4db0d9a12b": "An ancient terracotta animal figurine",
+    "80d99ddd61324815898899c635806772": "Ancient stone and shell beads arranged on display",
+    "5a7f1bd8fc324126baad6125d6b7d80e": "Portrait of Sumita Tayal",
+    "fb3a0d12faf3405eb7d33be05e4a6e6d": "Portrait of Farah Singh",
+    "4e74b669721f47f7ad778e2c57baca74": "Portrait of Neetu Thomas",
+    "f13317e707064eef9602f06784b5e82c": "Portrait of Vasundhara Agarwal",
+    "8c5be4dd91d647a18c94268256612d3f": "Portrait of Parnita Singh",
+    "ad82146bbb9a4ec2b7ff23232309aafb": "Excavated mud-brick structures at the Rakhigarhi archaeological site, under a protective roof",
+    "68c13ba0811941fca1887558bce064b9": "Actors rehearsing a scene with scripts in hand",
+    "93b57c25aa604fbd8455cf60f5f41f51": "An older woman seated on a step in Rakhigarhi",
+    "a4c3d3c7dc77403a9eac0f5373038c97": "The first batch of Rakhigarhi Heritage Guides in front of a carved haveli doorway",
+    "0e6ae759e44d4509abd86f1e22149e00": "A white papier-mâché sculpture of a flowering stem",
+})
+
+
+async def apply_seo_updates():
+    site = await db.settings.find_one({"key": "site"}, {"_id": 0, "applied_updates": 1, "geo": 1})
+    if site is None:
+        return
+    done, marks = set(site.get("applied_updates") or []), []
+    for mark, values in SITE_SETTING_UPDATES:
+        if mark not in done:
+            await db.settings.update_one({"key": "site"}, {"$set": {**values, "updated_at": now()}})
+            marks.append(mark)
+    mark, values = GEO_DEFAULTS
+    if mark not in done:
+        geo = dict(site.get("geo") or {})
+        geo.setdefault("ai_crawlers", "allow")
+        for k, v in values.items():
+            if not str(geo.get(k) or "").strip():
+                geo[k] = v
+        await db.settings.update_one({"key": "site"}, {"$set": {"geo": geo}})
+        marks.append(mark)
+    mark, pages = SEO_PAGE_UPDATES
+    if mark not in done:
+        for key, (title, description) in pages.items():
+            page = await db.pages.find_one({"key": key}, {"_id": 0, "draft": 1, "published": 1})
+            if not page:
+                continue
+            changed = {}
+            for version in ("published", "draft"):
+                content = page.get(version) or {}
+                seo = content.setdefault("seo", {})
+                if not str(seo.get("title") or "").strip():
+                    seo["title"] = title
+                    changed[version] = content
+                if str(seo.get("description") or "").strip() in ("", DESCRIPTIONS.get(key, "")):
+                    seo["description"] = description
+                    changed[version] = content
+            if changed:
+                await db.pages.update_one({"key": key}, {"$set": changed})
+        marks.append(mark)
+    mark, alts = PHOTO_ALT_UPDATES
+    if mark not in done:
+        for media_id, alt in alts.items():
+            await db.media.update_one({"id": media_id, "$or": [{"alt": ""}, {"alt": None}, {"alt": {"$exists": False}}]}, {"$set": {"alt": alt}})
+        marks.append(mark)
+    if marks:
+        await db.settings.update_one({"key": "site"}, {"$addToSet": {"applied_updates": {"$each": marks}}})
+
+
 # One-time page updates that ship with a release (same rules as HEADER_UPDATES): each adds fields to one section
 # of a live page (draft and published), only where the section doesn't have them yet, then is marked done.
 PAGE_UPDATES = [

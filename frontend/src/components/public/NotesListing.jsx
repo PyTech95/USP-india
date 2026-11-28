@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../../lib/api";
+import { getPublic } from "../../lib/initial";
 import { useSite } from "../../lib/site";
 import { useScrollReveal } from "../../lib/useScrollReveal";
 import { NoteGrid } from "./NoteReader";
@@ -22,7 +23,8 @@ export function NotesListing({ s, ed }) {
   useEffect(() => {
     let live = true;
     if (cache.has(key)) setList(cache.get(key));
-    api.get("/public/notes", { params: { q, category, page } })
+    // the first page of the full list comes with the page itself (backend/ssr.py); searches and other pages are fetched
+    (!q && !category && page === 1 ? getPublic("/public/notes") : api.get("/public/notes", { params: { q, category, page } }))
       .then((r) => { const value = Array.isArray(r.data?.items) ? r.data : EMPTY; cache.set(key, value); if (live) setList(value); })
       .catch(() => { if (live) setList((cur) => cur || EMPTY); });
     return () => { live = false; };

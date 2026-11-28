@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { api } from "../../lib/api";
+import { getPublic } from "../../lib/initial";
 import { useMeta, useSite, SITE_URL } from "../../lib/site";
 import { Blocks } from "../../components/public/Blocks";
-import { LiveEditor } from "../../components/public/LiveEditor";
+import { LiveEditor } from "../../components/public/LiveEditorLazy";
 import { loadFont } from "../../lib/site";
 import { useScrollReveal } from "../../lib/useScrollReveal";
 import NotFound from "./NotFound";
@@ -45,7 +46,7 @@ export default function PageView({ pageKey }) {
   const [data, setData] = useState(undefined);
   useEffect(() => {
     let alive = true;
-    api.get(`/public/pages/${pageKey}`).then((r) => alive && setData(r.data?.content ? r.data : null)).catch(() => alive && setData(null));
+    getPublic(`/public/pages/${pageKey}`).then((r) => alive && setData(r.data?.content ? r.data : null)).catch(() => alive && setData(null));
     return () => { alive = false; };
   }, [pageKey]);
   if (data === undefined) return <div className="wrap section" aria-busy="true" style={{ minHeight: "60vh" }} />;

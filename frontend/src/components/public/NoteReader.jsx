@@ -21,7 +21,17 @@ const picEd = (props) => {
   ["--ed-crop", "--ed-zoom", "objectPosition"].forEach((k) => { if (st[k]) style[k] = st[k]; });
   return Object.keys(style).length ? { style } : undefined;
 };
-const Pic = ({ media, className, testid, ed }) => media ? <Photo ref_={{ media }} sizes="(min-width: 860px) 40vw, 92vw" className={className} testid={testid} ed={picEd(ed)} fill /> : <div className={`fn-blank ${className || ""}`} />;
+// How wide each photo of the list is shown (boxed-layout.css: phones up to 760px; the design stops growing at 1440px),
+// so phones and laptops download a file about that wide. STRIP_FIRST is also in backend/ssr.py (the page preloads it).
+export const SIZES = {
+  stripFirst: "(min-width: 1440px) 270px, (min-width: 761px) 19vw, 92vw",
+  strip: "(min-width: 1440px) 290px, (min-width: 761px) 20vw, 46vw",
+  a: "(min-width: 1440px) 410px, (min-width: 761px) 29vw, 62vw",
+  b: "(min-width: 1600px) 690px, (min-width: 861px) 41vw, (min-width: 761px) 48vw, 90vw",
+  c: "(min-width: 1440px) 840px, (min-width: 761px) 59vw, 90vw",
+  second: "(min-width: 1440px) 200px, (min-width: 761px) 14vw, 27vw",
+};
+const Pic = ({ media, className, testid, ed, eager, sizes = SIZES.c }) => media ? <Photo ref_={{ media }} sizes={sizes} className={className} testid={testid} ed={picEd(ed)} eager={eager} fill /> : <div className={`fn-blank ${className || ""}`} />;
 
 function NoteText({ n, onOpen, tag: Tag = "h3", ed, k }) {
   return <div className="fn-text">
@@ -48,7 +58,7 @@ function Featured({ n, onOpen, ed, label }) {
     <div className="fn-strip">
       {pics.map((m, i) => {
         const e = ed?.(`list.featured.image${i}`);
-        return <button key={m.id || i} type="button" className="fn-strip-item" onClick={() => onOpen(n.slug)} aria-label={`Read ${clean(n.title)}`} data-testid={`note-strip-${i}`} {...domEd(e)}><Pic media={m} ed={e} /></button>;
+        return <button key={m.id || i} type="button" className="fn-strip-item" onClick={() => onOpen(n.slug)} aria-label={`Read ${clean(n.title)}`} data-testid={`note-strip-${i}`} {...domEd(e)}><Pic media={m} ed={e} eager={i === 0} sizes={i === 0 ? SIZES.stripFirst : SIZES.strip} /></button>;
       })}
     </div>
     {n.caption && <p className="fn-caption" data-testid={`note-caption-${n.slug}`} {...domEd(ed?.("list.featured.caption"))}>{n.caption}</p>}
@@ -62,20 +72,20 @@ function Card({ n, onOpen, variant, ed, k }) {
   return <article className={`fn-card fn-${variant} reveal`} data-testid={`note-item-${n.slug}`}>
     {variant === "a" && <>
       <div className="fn-a-media">
-        <button type="button" className="fn-pic-btn fn-a-main" onClick={open} aria-label={`Read ${clean(n.title)}`} {...domEd(main)}><Pic media={n.cover} testid={`note-card-image-${n.slug}`} ed={main} /></button>
-        {n.secondary && <button type="button" className="fn-pic-btn fn-a-second" onClick={open} tabIndex={-1} aria-hidden="true" {...domEd(second)}><Pic media={n.secondary} ed={second} /></button>}
+        <button type="button" className="fn-pic-btn fn-a-main" onClick={open} aria-label={`Read ${clean(n.title)}`} {...domEd(main)}><Pic media={n.cover} testid={`note-card-image-${n.slug}`} ed={main} sizes={SIZES.a} /></button>
+        {n.secondary && <button type="button" className="fn-pic-btn fn-a-second" onClick={open} tabIndex={-1} aria-hidden="true" {...domEd(second)}><Pic media={n.secondary} ed={second} sizes={SIZES.second} /></button>}
       </div>
       <NoteText n={n} onOpen={onOpen} ed={ed} k={k} />
     </>}
     {variant === "b" && <>
-      <button type="button" className="fn-pic-btn" onClick={open} aria-label={`Read ${clean(n.title)}`} {...domEd(main)}><Pic media={n.cover} testid={`note-card-image-${n.slug}`} ed={main} /></button>
+      <button type="button" className="fn-pic-btn" onClick={open} aria-label={`Read ${clean(n.title)}`} {...domEd(main)}><Pic media={n.cover} testid={`note-card-image-${n.slug}`} ed={main} sizes={SIZES.b} /></button>
       <div className="fn-b-foot">
         <NoteText n={n} onOpen={onOpen} ed={ed} k={k} />
-        {n.secondary && <button type="button" className="fn-pic-btn fn-b-second" onClick={open} tabIndex={-1} aria-hidden="true" {...domEd(second)}><Pic media={n.secondary} ed={second} /></button>}
+        {n.secondary && <button type="button" className="fn-pic-btn fn-b-second" onClick={open} tabIndex={-1} aria-hidden="true" {...domEd(second)}><Pic media={n.secondary} ed={second} sizes={SIZES.second} /></button>}
       </div>
     </>}
     {variant === "c" && <>
-      <button type="button" className="fn-pic-btn fn-c-main" onClick={open} aria-label={`Read ${clean(n.title)}`} {...domEd(main)}><Pic media={n.cover} testid={`note-card-image-${n.slug}`} ed={main} /></button>
+      <button type="button" className="fn-pic-btn fn-c-main" onClick={open} aria-label={`Read ${clean(n.title)}`} {...domEd(main)}><Pic media={n.cover} testid={`note-card-image-${n.slug}`} ed={main} sizes={SIZES.c} /></button>
       <NoteText n={n} onOpen={onOpen} ed={ed} k={k} />
     </>}
     <EditLink n={n} />

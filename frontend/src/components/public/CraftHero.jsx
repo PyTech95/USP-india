@@ -1,5 +1,5 @@
 import { Photo } from "./Photo";
-import { sentences } from "../../lib/utils";
+import { sentences } from "../../lib/text";
 
 export const CraftHero = ({ data, first, id, editable }) => {
   const Heading = first ? "h1" : "h2";

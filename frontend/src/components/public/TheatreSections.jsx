@@ -2,7 +2,7 @@ import { HtmlDiv } from "./editor/HtmlDiv";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { Photo } from "./Photo";
-import { sentences } from "../../lib/utils";
+import { sentences } from "../../lib/text";
 
 const TheatreLink = ({ data, id, editable }) => {
   if (!data.link_href || !data.link_label) return null;
@@ -51,8 +51,8 @@ export const TheatreCollageHero = ({ data, first, id, editable }) => {
         </Heading>
       </div>
       <div className="tc-photos" data-testid={`${id}-photos`}>
-        <Photo ref_={data.image} eager fill className="tc-photo tc-photo-1" sizes="(min-width: 961px) 36vw, 92vw" testid={`${id}-image`} ed={editable("image")} />
-        <Photo ref_={data.image2} eager fill className="tc-photo tc-photo-2" sizes="(min-width: 961px) 33vw, 84vw" testid={`${id}-image2`} ed={editable("image2")} />
+        <Photo ref_={data.image} eager fill className="tc-photo tc-photo-1" sizes="(min-width: 1440px) 560px, (min-width: 961px) 39vw, (min-width: 768px) 400px, 53vw" testid={`${id}-image`} ed={editable("image")} />
+        <Photo ref_={data.image2} eager fill className="tc-photo tc-photo-2" sizes="(min-width: 1440px) 510px, (min-width: 961px) 36vw, (min-width: 768px) 365px, 48vw" testid={`${id}-image2`} ed={editable("image2")} />
       </div>
     </div>
     {data.intro && <div className="tc-band" {...editable("_band")}>
