@@ -229,6 +229,9 @@ async def apply_social_updates():
 # 28 Nov 2026 — the site is public: search engines may index it (robots.txt, sitemap, llms.txt and every page's
 # robots tag follow this switch; it can be switched off again in Admin → Settings).
 SITE_SETTING_UPDATES = [("2026-11-28-indexing-on", {"indexing_enabled": True})]
+# Google Analytics 4 and Search Console for uspindia.org (account "USP India", created 28 Nov 2026), set only where
+# Admin → SEO & Sharing → "Analytics & search consoles" is still empty; they can be changed there afterwards.
+TRACKING_DEFAULTS = ("2026-11-28-tracking", {"ga4_id": "G-XF3MT8FFWN", "google_verification": "UTlgpEwxmeX_a_Z4j77w5llQ7C3amNK64GS-AZc9ocY"})
 # How AI assistants and search engines describe USP (Admin → SEO & Sharing → AI answers), set only while empty.
 GEO_DEFAULTS = ("2026-11-28-geo", {
     "org_description": "Urban Suburban Perspectives (USP India) works at the intersection of heritage, art and culture. Its work ranges from "
@@ -279,10 +282,18 @@ PHOTO_ALT_UPDATES = ("2026-11-28-photo-alt", {
 
 
 async def apply_seo_updates():
-    site = await db.settings.find_one({"key": "site"}, {"_id": 0, "applied_updates": 1, "geo": 1})
+    site = await db.settings.find_one({"key": "site"}, {"_id": 0, "applied_updates": 1, "geo": 1, "tracking": 1})
     if site is None:
         return
     done, marks = set(site.get("applied_updates") or []), []
+    mark, values = TRACKING_DEFAULTS
+    if mark not in done:
+        tracking = dict(site.get("tracking") or {})
+        for k, v in values.items():
+            if not str(tracking.get(k) or "").strip():
+                tracking[k] = v
+        await db.settings.update_one({"key": "site"}, {"$set": {"tracking": tracking}})
+        marks.append(mark)
     for mark, values in SITE_SETTING_UPDATES:
         if mark not in done:
             await db.settings.update_one({"key": "site"}, {"$set": {**values, "updated_at": now()}})
