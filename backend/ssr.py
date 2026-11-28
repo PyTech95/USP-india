@@ -21,6 +21,16 @@ def picture(m, cls="", eager=False, sizes="(min-width: 1024px) 60vw, 100vw"):
     return f'<img src="{E(m["src"])}" srcset="{E(srcset)}" sizes="{sizes}" width="{m["width"]}" height="{m["height"]}" alt="{E(m["alt"])}" class="{cls}" {load}>'
 
 
+def author_ld(name, site):
+    """A Field Note's author: the organisation itself when it is written by USP ("USP India", "the USP team"),
+    else the person who wrote it."""
+    name = (name or "").strip() or site["site_name"]
+    org = {site["site_name"].lower(), (site.get("full_name") or "").lower()}
+    if name.lower() in org or "team" in name.lower() or name.lower().startswith("usp"):
+        return {"@type": "Organization", "name": name, "url": SITE_URL + "/"}
+    return {"@type": "Person", "name": name}
+
+
 def preload_image(m, sizes):
     """Start downloading a photo the finished page shows first, with the same sizes as its <img> there (so the
     browser picks the same file and uses this download)."""
@@ -396,7 +406,7 @@ async def render(raw_path):
                 f'{("<section><h2>References</h2><ol>" + refs + "</ol></section>") if refs else ""}{("<section><h2>Downloads</h2><ul>" + dls + "</ul></section>") if dls else ""}{geo_html(seo)}</article>'
                 f'<section><h2>Related Field Notes</h2>{note_list(n["related"])}</section>')
         art = {"@type": "BlogPosting", "headline": note["title"], "description": seo.get("description") or note.get("standfirst", ""), "datePublished": n["published_at"],
-               "dateModified": n["updated_at"], "author": {"@type": "Person" if "team" not in (note.get("author") or "").lower() else "Organization", "name": note.get("author")},
+               "dateModified": n["updated_at"], "author": author_ld(note.get("author"), site),
                "publisher": {"@id": f"{SITE_URL}/#org"}, "mainEntityOfPage": canonical, "inLanguage": "en-IN", "isPartOf": {"@id": f"{SITE_URL}/#website"}}
         if note.get("category"):
             art["articleSection"] = note["category"]
