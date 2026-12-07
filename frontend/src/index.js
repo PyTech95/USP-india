@@ -25,6 +25,7 @@ import "@/styles/section-edits.css";
 import "@/styles/team-story.css";
 import "@/styles/film.css";
 import "@/styles/scroll-reveal.css";
+import "@/styles/phone.css";
 import App from "@/App";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));

@@ -35,7 +35,7 @@ export const AboutTeam = ({ data, id, editable }) => {
       <HtmlDiv className={`prose about-core-desc${hasText(data.body_html) ? "" : " is-empty"}`} data-testid={`${id}-description`} {...editable("body_html")} html={data.body_html || ""} />
       <div className="about-team-grid" data-testid="about-team-grid">
         {people.map((person, i) => <article className="about-team-member" data-testid={`about-team-member-${i}`} key={i}>
-          <Photo ref_={person.image} crop="3/4" cropMobile="3/4" className="about-team-portrait" sizes="(min-width: 1440px) 350px, (min-width: 701px) 27vw, 85vw" testid={`${id}-person-${i}-image`} ed={editable(`items.${i}.image`)}
+          <Photo ref_={person.image} crop="3/4" cropMobile="3/4" className="about-team-portrait" sizes="(min-width: 1440px) 350px, (min-width: 701px) 27vw, 46vw" testid={`${id}-person-${i}-image`} ed={editable(`items.${i}.image`)}
             overlay={storyOf(person).length ? <button type="button" className="about-team-more" onClick={() => setOpen(i)} aria-label={`Read more about ${person.name || "this team member"}`} aria-haspopup="dialog" data-testid={`${id}-person-${i}-more`}><Plus size={22} strokeWidth={1.6} aria-hidden="true" /></button> : null} />
           <h3 className="about-person-name" data-testid={`${id}-person-${i}-name`} {...editable(`items.${i}.name`)}>{person.name}</h3>
           <p className="about-person-intro" data-testid={`${id}-person-${i}-intro`} {...editable(`items.${i}.intro`)}>{person.intro}</p>

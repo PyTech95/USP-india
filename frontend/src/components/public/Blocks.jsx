@@ -568,8 +568,15 @@ export function Block(props) {
 // design they sit where they were dragged (move, resize and style them like any photo or text); tablets
 // and phones show them one after another under the section's content.
 function SectionExtras({ s }) {
+  const items = (s.data?.extras || []).map((x, k) => [x, k]);
+  // tablets and phones: in the order they stand on the desktop design, top to bottom (a caption
+  // placed under a photo there stays under it)
+  if (!isDesignMode()) {
+    const top = ([x, k]) => parseFloat(s.styles?.[`extras.${k}.${x?.image ? "image" : "text_html"}`]?.translateY) || 0;
+    items.sort((a, b) => top(a) - top(b));
+  }
   return <div className="hb-extras" data-testid={`extras-${s.id}`}>
-    {(s.data?.extras || []).map((x, k) => (x?.image
+    {items.map(([x, k]) => (x?.image
       ? <Photo key={k} ref_={x.image} sizes="(min-width: 1200px) 40vw, 100vw" className="hb-extra" testid={`extra-${s.id}-${k}`} ed={sx(s, `extras.${k}.image`)} />
       : typeof x?.text_html === "string"
         ? <HtmlDiv key={k} className="hb-extra hb-extra-text" html={x.text_html} data-testid={`extra-${s.id}-${k}`} {...sx(s, `extras.${k}.text_html`)} />
