@@ -21,6 +21,25 @@ def picture(m, cls="", eager=False, sizes="(min-width: 1024px) 60vw, 100vw"):
     return f'<img src="{E(m["src"])}" srcset="{E(srcset)}" sizes="{sizes}" width="{m["width"]}" height="{m["height"]}" alt="{E(m["alt"])}" class="{cls}" {load}>'
 
 
+def author_ld(name, site):
+    """A Field Note's author: the organisation itself when it is written by USP ("USP India", "the USP team"),
+    else the person who wrote it."""
+    name = (name or "").strip() or site["site_name"]
+    org = {site["site_name"].lower(), (site.get("full_name") or "").lower()}
+    if name.lower() in org or "team" in name.lower() or name.lower().startswith("usp"):
+        return {"@type": "Organization", "name": name, "url": SITE_URL + "/"}
+    return {"@type": "Person", "name": name}
+
+
+def preload_image(m, sizes):
+    """Start downloading a photo the finished page shows first, with the same sizes as its <img> there (so the
+    browser picks the same file and uses this download)."""
+    if not m or not m.get("srcs"):
+        return ""
+    srcset = ", ".join(f"{x['url']} {x['w']}w" for x in m["srcs"])
+    return f'<link rel="preload" as="image" imagesrcset="{E(srcset)}" imagesizes="{E(sizes)}" fetchpriority="high">'
+
+
 def figure(ref, eager=False, sizes=None):
     m = (ref or {}).get("media")
     if not m:
@@ -201,7 +220,9 @@ def doc(site, title, desc, canonical, body, jsonld, noindex=False, og_image=None
     fav = f'<link rel="icon" href="{site["favicon"]["src"]}">' if site.get("favicon") else ""
     ld = json.dumps(jsonld, ensure_ascii=False).replace("<", "\\u003c")  # (no "</script>" can end it early)
     # if the site's script can't load, show this plain version straight away (see "booting" below)
-    scripts = "".join(f'<script defer src="{s}" onerror="document.documentElement.classList.remove(\'booting\')"></script>' for s in SCRIPTS)
+    # fetchpriority: the site's script draws the page, so it comes before photos further down (browsers give scripts
+    # loaded with "defer" a low priority by default)
+    scripts = "".join(f'<script defer fetchpriority="high" src="{s}" onerror="document.documentElement.classList.remove(\'booting\')"></script>' for s in SCRIPTS)
     footer = f'<footer><p>{E(site.get("footer_text") or "")}</p><details><summary>Privacy</summary>{site.get("privacy_html") or ""}</details></footer>'
     # (The finished page appears at once, without a fade: browsers count a page as shown only once a fade-in has
     # finished, which would make it seem a third of a second slower to visitors' browsers and to Google.)
@@ -354,9 +375,13 @@ async def render(raw_path):
                 # first thing on the page, starts downloading straight away (same sizes as NoteReader.jsx SIZES.stripFirst)
                 notes_initial = listing
                 cover = (listing["items"] or [{}])[0].get("cover") or {}
-                if cover.get("srcs"):
-                    srcset = ", ".join(f"{x['url']} {x['w']}w" for x in cover["srcs"])
-                    preload = f'<link rel="preload" as="image" imagesrcset="{E(srcset)}" imagesizes="(min-width: 1440px) 270px, (min-width: 761px) 19vw, 92vw" fetchpriority="high">'
+                preload = preload_image(cover, "(min-width: 1440px) 270px, (min-width: 761px) 19vw, 92vw")
+        # a photo added to the first section with the live editor ("Add a photo") is drawn straight away by the
+        # finished page (Blocks.jsx SectionExtras, same sizes): it starts downloading with the page
+        first_extra = next((x["image"]["media"] for x in ((c["sections"] or [{}])[0].get("data") or {}).get("extras") or []
+                            if isinstance(x, dict) and isinstance(x.get("image"), dict) and x["image"].get("media")), None)
+        if first_extra and not preload:
+            preload = preload_image(first_extra, "(min-width: 1200px) 40vw, 100vw")
         og = await share_image(seo, site, hero_img or first_image(c["sections"]) or site.get("default_share"))
         initial = {"/public/site": site, f"/public/pages/{key}": p}
         if notes_initial:
@@ -383,7 +408,7 @@ async def render(raw_path):
                 f'{("<section><h2>References</h2><ol>" + refs + "</ol></section>") if refs else ""}{("<section><h2>Downloads</h2><ul>" + dls + "</ul></section>") if dls else ""}{geo_html(seo)}</article>'
                 f'<section><h2>Related Field Notes</h2>{note_list(n["related"])}</section>')
         art = {"@type": "BlogPosting", "headline": note["title"], "description": seo.get("description") or note.get("standfirst", ""), "datePublished": n["published_at"],
-               "dateModified": n["updated_at"], "author": {"@type": "Person" if "team" not in (note.get("author") or "").lower() else "Organization", "name": note.get("author")},
+               "dateModified": n["updated_at"], "author": author_ld(note.get("author"), site),
                "publisher": {"@id": f"{SITE_URL}/#org"}, "mainEntityOfPage": canonical, "inLanguage": "en-IN", "isPartOf": {"@id": f"{SITE_URL}/#website"}}
         if note.get("category"):
             art["articleSection"] = note["category"]
